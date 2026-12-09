@@ -37,8 +37,11 @@ class Projects implements IteratorAggregate, Countable
         return count($this->projects);
     }
 
-    public function toArray(string $assetBaseUrl): array
+    public function toArray(string $assetBaseUrl, ProjectLocale $locale = ProjectLocale::DE): array
     {
-        return array_map(static fn(Project $project) => $project->toArray($assetBaseUrl), $this->projects);
+        return array_map(
+            static fn(Project $project) => $project->toArray($assetBaseUrl, $locale),
+            $this->projects,
+        );
     }
 }

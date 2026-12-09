@@ -6,11 +6,12 @@ namespace LukaLtaApi\Api\Project\Action;
 
 use LukaLtaApi\Api\ApiAction;
 use LukaLtaApi\Api\Project\Service\ProjectService;
+use LukaLtaApi\Value\Project\ProjectLocale;
 use LukaLtaApi\Value\Project\ProjectSlug;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
-// Usage: curl http://localhost/api/v1/projects/luka-lta-api
+// Usage: curl http://localhost/api/v1/projects/luka-lta-api?lang=en
 class GetProjectAction extends ApiAction
 {
     public function __construct(
@@ -22,6 +23,8 @@ class GetProjectAction extends ApiAction
     {
         $slug = ProjectSlug::fromString((string) $request->getAttribute('slug'));
 
-        return $this->service->getProjectBySlug($slug)->getResponse($response);
+        $locale = ProjectLocale::fromQueryParam($request->getQueryParams()['lang'] ?? null);
+
+        return $this->service->getProjectBySlug($slug, $locale)->getResponse($response);
     }
 }

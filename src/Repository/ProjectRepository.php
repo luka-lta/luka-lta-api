@@ -21,18 +21,22 @@ class ProjectRepository
             p.slug,
             p.short_description,
             p.description,
+            p.short_description_en,
+            p.description_en,
             p.status,
             p.is_visible,
             p.category,
             p.tech_stack,
             p.website_url,
             p.live_label,
+            p.live_label_en,
             p.repository_url,
             p.repository_owner,
             p.repository_name,
             p.demo_url,
             p.documentation_url,
             p.role,
+            p.role_en,
             p.project_year,
             p.is_client_project,
             p.metadata,
@@ -113,12 +117,14 @@ class ProjectRepository
                 project_id, name, slug, short_description, description, status, is_visible,
                 category, tech_stack, website_url, live_label, repository_url, repository_owner,
                 repository_name, demo_url, documentation_url, role, project_year,
-                is_client_project, metadata, sort_order
+                is_client_project, metadata, sort_order,
+                short_description_en, description_en, role_en, live_label_en
             ) VALUES (
                 :project_id, :name, :slug, :short_description, :description, :status, :is_visible,
                 :category, :tech_stack, :website_url, :live_label, :repository_url, :repository_owner,
                 :repository_name, :demo_url, :documentation_url, :role, :project_year,
-                :is_client_project, :metadata, :sort_order
+                :is_client_project, :metadata, :sort_order,
+                :short_description_en, :description_en, :role_en, :live_label_en
             )
         SQL;
 
@@ -155,7 +161,11 @@ class ProjectRepository
                 project_year      = :project_year,
                 is_client_project = :is_client_project,
                 metadata          = :metadata,
-                sort_order        = :sort_order
+                sort_order        = :sort_order,
+                short_description_en = :short_description_en,
+                description_en       = :description_en,
+                role_en              = :role_en,
+                live_label_en        = :live_label_en
             WHERE project_id = :project_id
         SQL;
 

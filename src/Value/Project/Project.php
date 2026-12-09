@@ -34,6 +34,9 @@ class Project
     /** Erlaubte Schemes fuer URL-Felder — verhindert u. a. javascript: und mailto: */
     private const array ALLOWED_URL_SCHEMES = ['http', 'https'];
 
+    /** Spalten-Suffix der englischen Texte (z. B. description_en) */
+    private const string ENGLISH_COLUMN_SUFFIX = '_en';
+
     private ProjectTags $tags;
 
     private ProjectAssets $assets;
@@ -62,6 +65,7 @@ class Project
         private int                    $sortOrder,
         private readonly ?DateTimeImmutable $createdAt,
         private ?DateTimeImmutable     $updatedAt,
+        private ProjectTranslation     $english,
     ) {
         $this->tags   = ProjectTags::empty();
         $this->assets = ProjectAssets::empty();
@@ -98,6 +102,7 @@ class Project
             0,
             new DateTimeImmutable(),
             null,
+            ProjectTranslation::empty(),
         );
 
         $project->applyChanges($data);
@@ -131,6 +136,7 @@ class Project
             (int) $row['sort_order'],
             new DateTimeImmutable($row['created_at']),
             $row['updated_at'] !== null ? new DateTimeImmutable($row['updated_at']) : null,
+            ProjectTranslation::fromDatabase($row, self::ENGLISH_COLUMN_SUFFIX),
         );
     }
 
@@ -202,6 +208,7 @@ class Project
         }
 
         $this->applyUrlChanges($data);
+        $this->applyTranslationChanges($data);
         $this->updatedAt = new DateTimeImmutable();
     }
 
@@ -213,6 +220,21 @@ class Project
             }
 
             $this->{$property} = $this->parseUrl($data[$key], $key);
+        }
+    }
+
+    private function applyTranslationChanges(array $data): void
+    {
+        if (!array_key_exists('translations', $data)) {
+            return;
+        }
+
+        if (!is_array($data['translations'])) {
+            throw new ApiInvalidArgumentException('Field translations must be an object.', 400);
+        }
+
+        if (array_key_exists('en', $data['translations'])) {
+            $this->english = $this->english->withChanges($data['translations']['en']);
         }
     }
 
@@ -312,6 +334,7 @@ class Project
     public function toDatabaseRow(): array
     {
         return [
+            ...$this->english->toDatabaseRow(self::ENGLISH_COLUMN_SUFFIX),
             'project_id'        => $this->projectId->asString(),
             'name'              => (string) $this->name,
             'slug'              => $this->slug->asString(),
@@ -338,30 +361,40 @@ class Project
         ];
     }
 
-    public function toArray(string $assetBaseUrl): array
+    /**
+     * Fuer ProjectLocale::EN werden die uebersetzbaren Texte durch die englische
+     * Fassung ersetzt, soweit vorhanden. `translations` enthaelt immer die Rohwerte
+     * fuer die Pflege im Dashboard.
+     */
+    public function toArray(string $assetBaseUrl, ProjectLocale $locale = ProjectLocale::DE): array
     {
         $logo  = $this->assets->ofType(ProjectAssetType::LOGO);
         $cover = $this->assets->ofType(ProjectAssetType::COVER);
+        $isEnglish = $locale === ProjectLocale::EN;
 
         return [
             'id'               => $this->projectId->asString(),
             'name'             => (string) $this->name,
             'slug'             => $this->slug->asString(),
-            'shortDescription' => $this->shortDescription,
-            'description'      => $this->description,
+            'shortDescription' => $isEnglish
+                ? $this->english->getShortDescription() ?? $this->shortDescription
+                : $this->shortDescription,
+            'description'      => $isEnglish
+                ? $this->english->getDescription() ?? $this->description
+                : $this->description,
             'status'           => $this->status->value,
             'isVisible'        => $this->isVisible,
             'category'         => $this->category,
             'tags'             => $this->tags->toArray(),
             'techStack'        => $this->techStack,
             'websiteUrl'       => $this->websiteUrl,
-            'liveLabel'        => $this->liveLabel,
+            'liveLabel'        => $isEnglish ? $this->english->getLiveLabel() ?? $this->liveLabel : $this->liveLabel,
             'repositoryUrl'    => $this->repositoryUrl,
             'repositoryOwner'  => $this->repositoryOwner,
             'repositoryName'   => $this->repositoryName,
             'demoUrl'          => $this->demoUrl,
             'documentationUrl' => $this->documentationUrl,
-            'role'             => $this->role,
+            'role'             => $isEnglish ? $this->english->getRole() ?? $this->role : $this->role,
             'year'             => $this->projectYear,
             'isClientProject'  => $this->isClientProject,
             'sortOrder'        => $this->sortOrder,
@@ -373,6 +406,9 @@ class Project
             ),
             'createdAt'        => $this->createdAt?->format('Y-m-d H:i:s'),
             'updatedAt'        => $this->updatedAt?->format('Y-m-d H:i:s'),
+            'translations'     => [
+                ProjectLocale::EN->value => $this->english->toArray(),
+            ],
         ];
     }
 }

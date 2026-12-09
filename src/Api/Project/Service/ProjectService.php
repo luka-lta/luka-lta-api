@@ -14,6 +14,7 @@ use LukaLtaApi\Repository\ProjectRepository;
 use LukaLtaApi\Repository\ProjectTagRepository;
 use LukaLtaApi\Value\Project\Project;
 use LukaLtaApi\Value\Project\ProjectId;
+use LukaLtaApi\Value\Project\ProjectLocale;
 use LukaLtaApi\Value\Project\ProjectSlug;
 use LukaLtaApi\Value\Result\ApiResult;
 use LukaLtaApi\Value\Result\JsonResult;
@@ -49,7 +50,7 @@ class ProjectService
         return rtrim((string) $baseUrl, '/') . '/projects';
     }
 
-    public function getAllProjects(bool $onlyVisible): ApiResult
+    public function getAllProjects(bool $onlyVisible, ProjectLocale $locale = ProjectLocale::DE): ApiResult
     {
         $projects = $this->repository->getAll($onlyVisible);
 
@@ -58,11 +59,14 @@ class ProjectService
         }
 
         return ApiResult::from(
-            JsonResult::from('Projects fetched.', ['projects' => $projects->toArray($this->getAssetBaseUrl())])
+            JsonResult::from(
+                'Projects fetched.',
+                ['projects' => $projects->toArray($this->getAssetBaseUrl(), $locale)],
+            )
         );
     }
 
-    public function getProjectBySlug(ProjectSlug $slug): ApiResult
+    public function getProjectBySlug(ProjectSlug $slug, ProjectLocale $locale = ProjectLocale::DE): ApiResult
     {
         $project = $this->repository->getBySlug($slug, true);
 
@@ -73,7 +77,7 @@ class ProjectService
         $this->hydrate($project);
 
         return ApiResult::from(
-            JsonResult::from('Project fetched.', ['project' => $project->toArray($this->getAssetBaseUrl())])
+            JsonResult::from('Project fetched.', ['project' => $project->toArray($this->getAssetBaseUrl(), $locale)])
         );
     }
 
