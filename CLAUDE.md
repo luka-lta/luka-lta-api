@@ -106,6 +106,10 @@ Antworten via `ApiResult::from(ResultInterface, $status)->getResponse($response)
   Web-Tracking liegt im separaten `trackspire`-Projekt.
 - Zeitstempel gehen als SQL-UTC ohne Zonen-Marker raus (`yyyy-MM-dd HH:mm:ss`). Clients parsen
   das als UTC — Format nicht einseitig ändern.
+- **Projekttexte zweisprachig**: Deutsch in den Grundspalten, Englisch in `*_en`
+  (`short_description_en`, `description_en`, `role_en`, `live_label_en`). Öffentliche Routen nehmen
+  `?lang=de|en` und fallen pro Feld auf Deutsch zurück; jede Antwort enthält die Rohwerte unter
+  `translations.en`. `description` ist Markdown.
 - Längere Design-Dokumente liegen in `docs/plans/` und sind Momentaufnahmen, kein Ist-Zustand.
 
 ## Nicht tun
